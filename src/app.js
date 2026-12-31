@@ -17,6 +17,7 @@ let seleccion;
 let modo = '';
 let zoom = null;
 let ocupado = false;
+let sinExportar = false;
 let agregar = false;
 let arrastrada;
 let vista;
@@ -46,6 +47,7 @@ function cambiar(operacion) {
     historial.push(structuredClone({paginas, seleccion}));
     if (historial.length > 60) historial.shift();
     restauraciones.length = 0;
+    sinExportar = true;
     operacion();
     actualizar();
 }
@@ -54,6 +56,7 @@ function recuperar(origen, destino) {
     if (!origen.length || ocupado) return;
     destino.push(structuredClone({paginas, seleccion}));
     ({paginas, seleccion} = origen.pop());
+    sinExportar = true;
     actualizar();
 }
 
@@ -322,6 +325,7 @@ async function abrir(archivos, anexar) {
             miniaturas.clear();
             paginas = nuevas;
             historial.length = 0;
+            sinExportar = false;
             restauraciones.length = 0;
             zoom = null;
             modo = '';
@@ -395,6 +399,7 @@ async function exportar() {
     if (!paginas.length || ocupado) return;
     const paginasExportadas = structuredClone(paginas);
     ocupado = true;
+    sinExportar = false;
     actualizarControles();
     estado('Preparando el PDF…');
     try {
@@ -432,6 +437,7 @@ async function exportar() {
         estado('Copia exportada con ' + paginasExportadas.length + ' páginas.');
     } catch (error) {
         console.error(error);
+        sinExportar = true;
         estado('No pude exportar el PDF. Comprueba si los originales admiten edición.', true);
     } finally {
         ocupado = false;
@@ -475,6 +481,7 @@ function cambiarZoom(valor) {
 $('alejar').onclick = () => cambiarZoom(Math.max(.25, (zoom ?? vista?.viewport.scale ?? 1) / 1.2));
 $('acercar').onclick = () => cambiarZoom(Math.min(3, (zoom ?? vista?.viewport.scale ?? 1) * 1.2));
 $('ajustar').onclick = () => cambiarZoom(null);
+window.addEventListener('beforeunload', evento => { if (sinExportar) evento.preventDefault(); });
 window.addEventListener('resize', () => { if (zoom === null) void renderizar(); });
 window.addEventListener('keydown', evento => {
     if (evento.key === 'Escape' && modo) {
